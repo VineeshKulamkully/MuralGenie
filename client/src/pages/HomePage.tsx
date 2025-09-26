@@ -6,6 +6,7 @@ import { PromptInput } from "@/components/PromptInput";
 import { RoomUploader } from "@/components/RoomUploader";
 import { ArtworkPreview, type GeneratedArtwork } from "@/components/ArtworkPreview";
 import { RoomVisualization } from "@/components/RoomVisualization";
+import { type Tag } from "@/components/TagSelector";
 import { Wand2, Camera } from "lucide-react";
 
 // Mock data for demonstration
@@ -28,15 +29,21 @@ export default function HomePage() {
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [activeTab, setActiveTab] = useState("prompt");
 
-  const handleGenerate = async (prompt: string, style: ArtStyle) => {
-    console.log('Generating artwork:', { prompt, style });
+  const handleGenerate = async (prompt: string, style: ArtStyle, tags: Tag[]) => {
+    console.log('Generating artwork:', { prompt, style, tags });
     setIsGenerating(true);
+    
+    // Enhance prompt with selected tags
+    const tagDescriptions = tags.map(tag => tag.label.toLowerCase()).join(', ');
+    const enhancedPrompt = tagDescriptions ? `${prompt}, ${tagDescriptions} style` : prompt;
+    
+    console.log('Enhanced prompt:', enhancedPrompt);
     
     // Simulate API call
     setTimeout(() => {
       setGeneratedArtwork({
         ...mockArtwork,
-        prompt,
+        prompt: enhancedPrompt,
         style,
         id: `generated-${Date.now()}`,
       });

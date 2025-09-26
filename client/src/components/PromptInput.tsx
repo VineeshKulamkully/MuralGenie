@@ -3,9 +3,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Wand2, Loader2 } from "lucide-react";
 import { ArtStyle } from "./ArtStyleSelector";
+import { TagSelector, type Tag } from "./TagSelector";
 
 interface PromptInputProps {
-  onGenerate: (prompt: string, style: ArtStyle) => void;
+  onGenerate: (prompt: string, style: ArtStyle, tags: Tag[]) => void;
   selectedStyle: ArtStyle;
   isGenerating?: boolean;
 }
@@ -25,10 +26,11 @@ const examplePrompts = {
 
 export function PromptInput({ onGenerate, selectedStyle, isGenerating = false }: PromptInputProps) {
   const [prompt, setPrompt] = useState("");
+  const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
 
   const handleGenerate = () => {
     if (prompt.trim()) {
-      onGenerate(prompt.trim(), selectedStyle);
+      onGenerate(prompt.trim(), selectedStyle, selectedTags);
     }
   };
 
@@ -70,6 +72,13 @@ export function PromptInput({ onGenerate, selectedStyle, isGenerating = false }:
           ))}
         </div>
       </div>
+      
+      {/* Tag Selector */}
+      <TagSelector
+        selectedTags={selectedTags}
+        onTagsChange={setSelectedTags}
+        maxTags={3}
+      />
       
       <Button
         onClick={handleGenerate}
