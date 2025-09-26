@@ -80,7 +80,7 @@ export default function HomePage() {
       {/* Hero Section */}
       <div className="text-center space-y-2 py-6">
         <h1 className="text-2xl md:text-3xl font-serif font-bold">
-          Create Beautiful Art with AI
+          Create Beautiful Art
         </h1>
         <p className="text-muted-foreground text-sm md:text-base">
           Generate stunning murals and mandalas, then visualize them in your space

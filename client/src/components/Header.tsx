@@ -22,7 +22,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           </Button>
           <div className="flex items-center gap-2">
             <Palette className="h-6 w-6 text-primary" />
-            <span className="font-serif text-lg font-semibold">ArtisanAI</span>
+            <span className="font-serif text-lg font-semibold">Artisan</span>
           </div>
         </div>
         
