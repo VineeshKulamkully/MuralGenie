@@ -16,11 +16,9 @@ import { type GeneratedArtwork } from "@/components/ArtworkPreview";
 interface AppStateProps {
   generatedArtwork: GeneratedArtwork | null;
   setGeneratedArtwork: (artwork: GeneratedArtwork | null) => void;
-  roomImage: string | null;
-  setRoomImage: (image: string | null) => void;
 }
 
-function Router({ generatedArtwork, setGeneratedArtwork, roomImage, setRoomImage }: AppStateProps) {
+function Router({ generatedArtwork, setGeneratedArtwork }: AppStateProps) {
   const [location, navigate] = useLocation();
   
   
@@ -54,8 +52,6 @@ function Router({ generatedArtwork, setGeneratedArtwork, roomImage, setRoomImage
             <HomePage
               generatedArtwork={generatedArtwork}
               setGeneratedArtwork={setGeneratedArtwork}
-              roomImage={roomImage}
-              setRoomImage={setRoomImage}
             />
           </Route>
           <Route path="/gallery">
@@ -91,14 +87,6 @@ function App() {
     }
   });
   
-  const [roomImage, setRoomImage] = useState<string | null>(() => {
-    try {
-      const saved = sessionStorage.getItem('artisan-room-image');
-      return saved;
-    } catch (error) {
-      return null;
-    }
-  });
   
   // Persist to sessionStorage whenever state changes
   useEffect(() => {
@@ -109,13 +97,6 @@ function App() {
     }
   }, [generatedArtwork]);
   
-  useEffect(() => {
-    if (roomImage) {
-      sessionStorage.setItem('artisan-room-image', roomImage);
-    } else {
-      sessionStorage.removeItem('artisan-room-image');
-    }
-  }, [roomImage]);
   
 
   return (
@@ -126,8 +107,6 @@ function App() {
           <Router 
             generatedArtwork={generatedArtwork}
             setGeneratedArtwork={setGeneratedArtwork}
-            roomImage={roomImage}
-            setRoomImage={setRoomImage}
           />
         </ThemeProvider>
       </TooltipProvider>

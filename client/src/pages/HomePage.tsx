@@ -1,14 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArtStyleSelector, type ArtStyle } from "@/components/ArtStyleSelector";
 import { PromptInput } from "@/components/PromptInput";
-import { RoomUploader } from "@/components/RoomUploader";
 import { ArtworkPreview, type GeneratedArtwork } from "@/components/ArtworkPreview";
-import { RoomVisualization } from "@/components/RoomVisualization";
 import { type Tag } from "@/components/TagSelector";
-import { Wand2, Camera } from "lucide-react";
+import { Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 // Mock data for demonstration
 const mockArtwork: GeneratedArtwork = {
@@ -24,25 +23,77 @@ const mockArtwork: GeneratedArtwork = {
 interface HomePageProps {
   generatedArtwork: GeneratedArtwork | null;
   setGeneratedArtwork: (artwork: GeneratedArtwork | null) => void;
-  roomImage: string | null;
-  setRoomImage: (image: string | null) => void;
 }
+
+interface DailyUsage {
+  date: string;
+  count: number;
+}
+
+const DAILY_LIMIT = 7;
 
 export default function HomePage({
   generatedArtwork,
   setGeneratedArtwork,
-  roomImage,
-  setRoomImage,
 }: HomePageProps) {
   const { toast } = useToast();
   const [selectedStyle, setSelectedStyle] = useState<ArtStyle>("mural");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isProcessingRoom, setIsProcessingRoom] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
-  const [activeTab, setActiveTab] = useState("prompt");
+  const [remainingGenerations, setRemainingGenerations] = useState(DAILY_LIMIT);
+
+  // Track daily usage
+  useEffect(() => {
+    const today = new Date().toDateString();
+    const savedUsage = localStorage.getItem('artisan-daily-usage');
+    
+    try {
+      const usage: DailyUsage = savedUsage ? JSON.parse(savedUsage) : { date: today, count: 0 };
+      
+      // Reset count if it's a new day
+      if (usage.date !== today) {
+        usage.date = today;
+        usage.count = 0;
+        localStorage.setItem('artisan-daily-usage', JSON.stringify(usage));
+      }
+      
+      setRemainingGenerations(Math.max(0, DAILY_LIMIT - usage.count));
+    } catch (error) {
+      // Reset if corrupted data
+      const usage: DailyUsage = { date: today, count: 0 };
+      localStorage.setItem('artisan-daily-usage', JSON.stringify(usage));
+      setRemainingGenerations(DAILY_LIMIT);
+    }
+  }, []);
+
+  const incrementUsage = () => {
+    const today = new Date().toDateString();
+    const savedUsage = localStorage.getItem('artisan-daily-usage');
+    
+    try {
+      const usage: DailyUsage = savedUsage ? JSON.parse(savedUsage) : { date: today, count: 0 };
+      usage.count += 1;
+      usage.date = today;
+      
+      localStorage.setItem('artisan-daily-usage', JSON.stringify(usage));
+      setRemainingGenerations(Math.max(0, DAILY_LIMIT - usage.count));
+    } catch (error) {
+      console.error('Failed to update usage:', error);
+    }
+  };
   
 
   const handleGenerate = async (prompt: string, style: ArtStyle, tags: Tag[]) => {
+    // Check daily limit
+    if (remainingGenerations <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Daily Limit Reached",
+        description: `You've used all ${DAILY_LIMIT} free generations for today. Try again tomorrow or upgrade for unlimited access.`,
+      });
+      return;
+    }
+
     setIsGenerating(true);
     
     try {
@@ -109,6 +160,7 @@ export default function HomePage({
       };
       
       setGeneratedArtwork(newArtwork);
+      incrementUsage(); // Only increment on successful generation
     } catch (error) {
       console.error('Generation failed:', error);
       toast({
@@ -121,35 +173,13 @@ export default function HomePage({
     }
   };
 
-  const handleRoomUpload = async (file: File) => {
-    console.log('Uploading room image:', file.name);
-    setIsProcessingRoom(true);
-    
-    // Create preview URL
-    const url = URL.createObjectURL(file);
-    setRoomImage(url);
-    
-    // Simulate processing
-    setTimeout(() => {
-      setIsProcessingRoom(false);
-    }, 2000);
-  };
-
-  const handlePurchase = async (artworkId: string) => {
-    console.log('Purchasing artwork:', artworkId);
+  const handlePurchase = () => {
     setIsPurchasing(true);
-    
-    // Simulate payment process
+    // Simulate purchase process
     setTimeout(() => {
       setIsPurchasing(false);
-      // In real app, would update artwork to purchased state
+      console.log('Purchase completed');
     }, 2000);
-  };
-
-  const handleRegenerateVisualization = () => {
-    console.log('Regenerating room visualization');
-    setIsProcessingRoom(true);
-    setTimeout(() => setIsProcessingRoom(false), 2000);
   };
 
   return (
@@ -170,63 +200,30 @@ export default function HomePage({
         onStyleChange={setSelectedStyle}
       />
 
-      {/* Generation Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="prompt" className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4" />
-            Text Prompt
-          </TabsTrigger>
-          <TabsTrigger value="room" className="flex items-center gap-2">
-            <Camera className="h-4 w-4" />
-            Room Photo
-          </TabsTrigger>
-        </TabsList>
+      {/* Daily Limit Display */}
+      <div className="flex justify-between items-center">
+        <h2 className="text-lg font-semibold">Generate Your Artwork</h2>
+        <Badge variant="outline" data-testid="remaining-generations">
+          {remainingGenerations} of {DAILY_LIMIT} free generations remaining
+        </Badge>
+      </div>
 
-        <TabsContent value="prompt" className="space-y-6">
-          <Card className="p-6">
-            <PromptInput
-              onGenerate={handleGenerate}
-              selectedStyle={selectedStyle}
-              isGenerating={isGenerating}
-            />
-          </Card>
+      {/* Generation Interface */}
+      <Card className="p-6">
+        <PromptInput
+          onGenerate={handleGenerate}
+          selectedStyle={selectedStyle}
+          isGenerating={isGenerating}
+        />
+      </Card>
 
-          {generatedArtwork && (
-            <ArtworkPreview
-              artwork={generatedArtwork}
-              onPurchase={handlePurchase}
-              isPurchasing={isPurchasing}
-            />
-          )}
-        </TabsContent>
-
-        <TabsContent value="room" className="space-y-6">
-          <RoomUploader
-            onImageUpload={handleRoomUpload}
-            isProcessing={isProcessingRoom}
-          />
-
-          {roomImage && generatedArtwork && (
-            <RoomVisualization
-              roomImage={roomImage}
-              artwork={generatedArtwork}
-              onRegenerateVisualization={handleRegenerateVisualization}
-              onPurchase={handlePurchase}
-              isRegenerating={isProcessingRoom}
-              isPurchasing={isPurchasing}
-            />
-          )}
-
-          {roomImage && !generatedArtwork && (
-            <Card className="p-6 text-center">
-              <p className="text-muted-foreground">
-                Generate an artwork first using the Text Prompt tab, then come back here to see it in your room!
-              </p>
-            </Card>
-          )}
-        </TabsContent>
-      </Tabs>
+      {generatedArtwork && (
+        <ArtworkPreview
+          artwork={generatedArtwork}
+          onPurchase={handlePurchase}
+          isPurchasing={isPurchasing}
+        />
+      )}
     </div>
   );
 }
