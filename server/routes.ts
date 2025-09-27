@@ -45,9 +45,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         enhancedPrompt,
       });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("OpenAI image generation error:", error);
-      res.status(500).json({ error: "Failed to generate image" });
+      
+      // Handle specific OpenAI errors with proper status codes
+      if (error.status === 400 && error.message && error.message.includes("Billing hard limit")) {
+        return res.status(402).json({ 
+          code: "BILLING_HARD_LIMIT", 
+          message: "We've hit our monthly OpenAI budget cap. Please try again later." 
+        });
+      }
+      
+      if (error.status === 429) {
+        const retryAfter = error.headers?.['retry-after'] || '60';
+        res.set('Retry-After', retryAfter);
+        return res.status(429).json({ 
+          code: "RATE_LIMIT", 
+          message: "Too many requests. Please try again in a moment.",
+          retryAfter: parseInt(retryAfter)
+        });
+      }
+      
+      if (error.status === 400 && error.message && error.message.includes("insufficient")) {
+        return res.status(402).json({ 
+          code: "INSUFFICIENT_QUOTA", 
+          message: "OpenAI quota exceeded. Please try again later." 
+        });
+      }
+      
+      // Generic server error
+      res.status(500).json({ 
+        code: "GENERIC_ERROR",
+        error: "Failed to generate image" 
+      });
     }
   });
 

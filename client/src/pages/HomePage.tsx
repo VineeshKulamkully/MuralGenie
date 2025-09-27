@@ -8,6 +8,7 @@ import { ArtworkPreview, type GeneratedArtwork } from "@/components/ArtworkPrevi
 import { RoomVisualization } from "@/components/RoomVisualization";
 import { type Tag } from "@/components/TagSelector";
 import { Wand2, Camera } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 // Mock data for demonstration
 const mockArtwork: GeneratedArtwork = {
@@ -33,6 +34,7 @@ export default function HomePage({
   roomImage,
   setRoomImage,
 }: HomePageProps) {
+  const { toast } = useToast();
   const [selectedStyle, setSelectedStyle] = useState<ArtStyle>("mural");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isProcessingRoom, setIsProcessingRoom] = useState(false);
@@ -61,7 +63,37 @@ export default function HomePage({
       });
 
       if (!response.ok) {
-        throw new Error('Failed to generate image');
+        const errorData = await response.json().catch(() => ({ code: 'UNKNOWN' }));
+        
+        if (errorData.code === 'BILLING_HARD_LIMIT') {
+          toast({
+            variant: "destructive",
+            title: "Generation Temporarily Unavailable",
+            description: "We've reached our monthly usage limit. Please try again later or contact support.",
+          });
+          return;
+        }
+        
+        if (errorData.code === 'RATE_LIMIT') {
+          const retryAfter = errorData.retryAfter || 60;
+          toast({
+            variant: "destructive", 
+            title: "Too Many Requests",
+            description: `Please wait ${retryAfter} seconds before trying again.`,
+          });
+          return;
+        }
+        
+        if (errorData.code === 'INSUFFICIENT_QUOTA') {
+          toast({
+            variant: "destructive",
+            title: "Service Limit Reached", 
+            description: "We've exceeded our daily quota. Please try again tomorrow.",
+          });
+          return;
+        }
+        
+        throw new Error(errorData.message || 'Failed to generate image');
       }
 
       const { imageUrl } = await response.json();
@@ -79,7 +111,11 @@ export default function HomePage({
       setGeneratedArtwork(newArtwork);
     } catch (error) {
       console.error('Generation failed:', error);
-      // TODO: Show error to user with toast notification
+      toast({
+        variant: "destructive",
+        title: "Generation Failed",
+        description: "Something went wrong while generating your artwork. Please try again.",
+      });
     } finally {
       setIsGenerating(false);
     }
