@@ -42,12 +42,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         enhancedPrompt = `Intricate mandala artwork: ${prompt}. Sacred geometry, detailed patterns, spiritual symbols, circular design, meditative art`;
       }
 
-      // Generate image using OpenAI DALL-E 3 (reduced size for cost savings)
+      // Generate image using OpenAI DALL-E 3 (using smallest supported size)
       const response = await openai.images.generate({
         model: "dall-e-3",
         prompt: enhancedPrompt,
         n: 1,
-        size: "512x512", // Reduced from 1024x1024 for cost control
+        size: "1024x1024", // Smallest supported DALL-E 3 size
         quality: "standard",
       });
 
