@@ -157,7 +157,7 @@ export default function HomePage({
       {/* Hero Section */}
       <div className="text-center space-y-2 py-6">
         <h1 className="text-2xl md:text-3xl font-serif font-bold">
-          Every Home Deserves Unique Art
+          Every Home Deserves Extraordinary Art
         </h1>
         <p className="text-muted-foreground text-sm md:text-base">
           Create your one-in-a-million artwork and visualize it in your space
