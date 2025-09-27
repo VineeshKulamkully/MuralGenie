@@ -39,19 +39,13 @@ export default function HomePage({
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [activeTab, setActiveTab] = useState("prompt");
   
-  // Debug logging
-  console.log('HomePage rendered with artwork:', generatedArtwork?.id);
 
   const handleGenerate = async (prompt: string, style: ArtStyle, tags: Tag[]) => {
-    console.log('Generating artwork:', { prompt, style, tags });
     setIsGenerating(true);
     
     // Enhance prompt with selected tags
     const tagDescriptions = tags.map(tag => tag.label.toLowerCase()).join(', ');
     const enhancedPrompt = tagDescriptions ? `${prompt}, ${tagDescriptions} style` : prompt;
-    
-    console.log('Enhanced prompt:', enhancedPrompt);
-    console.log('HomePage current generatedArtwork before setting:', generatedArtwork?.id);
     
     // Simulate API call
     setTimeout(() => {
@@ -61,7 +55,6 @@ export default function HomePage({
         style,
         id: `generated-${Date.now()}`,
       };
-      console.log('Setting new artwork:', newArtwork.id);
       setGeneratedArtwork(newArtwork);
       setIsGenerating(false);
     }, 3000);
@@ -103,10 +96,10 @@ export default function HomePage({
       {/* Hero Section */}
       <div className="text-center space-y-2 py-6">
         <h1 className="text-2xl md:text-3xl font-serif font-bold">
-          Create Beautiful Art
+          Every Home Deserves Unique Art
         </h1>
         <p className="text-muted-foreground text-sm md:text-base">
-          Generate stunning murals and mandalas, then visualize them in your space
+          Create your one-in-a-million artwork and visualize it in your space
         </p>
       </div>
 

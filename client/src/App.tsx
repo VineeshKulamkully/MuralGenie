@@ -23,10 +23,6 @@ interface AppStateProps {
 function Router({ generatedArtwork, setGeneratedArtwork, roomImage, setRoomImage }: AppStateProps) {
   const [location, navigate] = useLocation();
   
-  // Debug logging
-  useEffect(() => {
-    console.log('Router re-rendered, location:', location, 'artwork:', generatedArtwork?.id);
-  }, [location, generatedArtwork]);
   
   // Determine active tab based on current route
   const getActiveTab = (): NavigationTab => {
@@ -87,12 +83,10 @@ function App() {
         if (parsed.timestamp) {
           parsed.timestamp = new Date(parsed.timestamp);
         }
-        console.log('App initialized, restored artwork from sessionStorage:', parsed?.id);
         return parsed;
       }
       return null;
     } catch (error) {
-      console.log('Failed to restore artwork from sessionStorage:', error);
       return null;
     }
   });
@@ -100,17 +94,14 @@ function App() {
   const [roomImage, setRoomImage] = useState<string | null>(() => {
     try {
       const saved = sessionStorage.getItem('artisan-room-image');
-      console.log('App initialized, restored room image from sessionStorage:', !!saved);
       return saved;
     } catch (error) {
-      console.log('Failed to restore room image from sessionStorage:', error);
       return null;
     }
   });
   
   // Persist to sessionStorage whenever state changes
   useEffect(() => {
-    console.log('App artwork state changed, persisting to sessionStorage:', generatedArtwork?.id);
     if (generatedArtwork) {
       sessionStorage.setItem('artisan-generated-artwork', JSON.stringify(generatedArtwork));
     } else {
@@ -119,7 +110,6 @@ function App() {
   }, [generatedArtwork]);
   
   useEffect(() => {
-    console.log('App room image state changed, persisting to sessionStorage:', !!roomImage);
     if (roomImage) {
       sessionStorage.setItem('artisan-room-image', roomImage);
     } else {
@@ -127,13 +117,6 @@ function App() {
     }
   }, [roomImage]);
   
-  // Debug logging
-  useEffect(() => {
-    console.log('App mounted/remounted at', new Date().toISOString());
-    return () => {
-      console.log('App unmounting at', new Date().toISOString());
-    };
-  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
