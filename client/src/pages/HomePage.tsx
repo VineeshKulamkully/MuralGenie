@@ -20,14 +20,27 @@ const mockArtwork: GeneratedArtwork = {
   timestamp: new Date(),
 };
 
-export default function HomePage() {
+interface HomePageProps {
+  generatedArtwork: GeneratedArtwork | null;
+  setGeneratedArtwork: (artwork: GeneratedArtwork | null) => void;
+  roomImage: string | null;
+  setRoomImage: (image: string | null) => void;
+}
+
+export default function HomePage({
+  generatedArtwork,
+  setGeneratedArtwork,
+  roomImage,
+  setRoomImage,
+}: HomePageProps) {
   const [selectedStyle, setSelectedStyle] = useState<ArtStyle>("mural");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedArtwork, setGeneratedArtwork] = useState<GeneratedArtwork | null>(null);
-  const [roomImage, setRoomImage] = useState<string | null>(null);
   const [isProcessingRoom, setIsProcessingRoom] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [activeTab, setActiveTab] = useState("prompt");
+  
+  // Debug logging
+  console.log('HomePage rendered with artwork:', generatedArtwork?.id);
 
   const handleGenerate = async (prompt: string, style: ArtStyle, tags: Tag[]) => {
     console.log('Generating artwork:', { prompt, style, tags });
@@ -38,15 +51,18 @@ export default function HomePage() {
     const enhancedPrompt = tagDescriptions ? `${prompt}, ${tagDescriptions} style` : prompt;
     
     console.log('Enhanced prompt:', enhancedPrompt);
+    console.log('HomePage current generatedArtwork before setting:', generatedArtwork?.id);
     
     // Simulate API call
     setTimeout(() => {
-      setGeneratedArtwork({
+      const newArtwork = {
         ...mockArtwork,
         prompt: enhancedPrompt,
         style,
         id: `generated-${Date.now()}`,
-      });
+      };
+      console.log('Setting new artwork:', newArtwork.id);
+      setGeneratedArtwork(newArtwork);
       setIsGenerating(false);
     }, 3000);
   };
