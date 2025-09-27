@@ -43,21 +43,46 @@ export default function HomePage({
   const handleGenerate = async (prompt: string, style: ArtStyle, tags: Tag[]) => {
     setIsGenerating(true);
     
-    // Enhance prompt with selected tags
-    const tagDescriptions = tags.map(tag => tag.label.toLowerCase()).join(', ');
-    const enhancedPrompt = tagDescriptions ? `${prompt}, ${tagDescriptions} style` : prompt;
-    
-    // Simulate API call
-    setTimeout(() => {
-      const newArtwork = {
-        ...mockArtwork,
-        prompt: enhancedPrompt,
-        style,
+    try {
+      // Enhance prompt with selected tags
+      const tagDescriptions = tags.map(tag => tag.label.toLowerCase()).join(', ');
+      const enhancedPrompt = tagDescriptions ? `${prompt}, ${tagDescriptions} style` : prompt;
+      
+      // Call OpenAI image generation API
+      const response = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          prompt: enhancedPrompt,
+          style: style === 'mural' ? 'mural' : 'mandala'
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate image');
+      }
+
+      const { imageUrl } = await response.json();
+      
+      const newArtwork: GeneratedArtwork = {
         id: `generated-${Date.now()}`,
+        prompt: enhancedPrompt,
+        style: style === 'mural' ? 'mural' : 'mandala',
+        imageUrl,
+        isLowRes: true, // DALL-E images are high quality, but we treat as preview
+        price: style === 'mural' ? 12.99 : 8.99,
+        timestamp: new Date(),
       };
+      
       setGeneratedArtwork(newArtwork);
+    } catch (error) {
+      console.error('Generation failed:', error);
+      // TODO: Show error to user with toast notification
+    } finally {
       setIsGenerating(false);
-    }, 3000);
+    }
   };
 
   const handleRoomUpload = async (file: File) => {
