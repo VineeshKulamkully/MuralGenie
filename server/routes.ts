@@ -6,6 +6,8 @@ import OpenAI from "openai";
 // Initialize OpenAI client - from javascript_openai integration
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
+const DAILY_LIMIT = 7;
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // API route for generating images using OpenAI DALL-E 3
   app.post("/api/generate-image", async (req, res) => {
@@ -16,6 +18,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Prompt is required" });
       }
 
+      // Server-side rate limiting by IP address
+      const clientIP = req.ip || req.connection.remoteAddress || 'unknown';
+      const today = new Date().toDateString();
+      
+      let usage = await storage.getDailyUsage(clientIP);
+      if (!usage) {
+        usage = { date: today, count: 0 };
+      }
+      
+      if (usage.count >= DAILY_LIMIT) {
+        return res.status(429).json({
+          code: "DAILY_LIMIT_REACHED",
+          message: `Daily limit of ${DAILY_LIMIT} generations reached. Please try again tomorrow.`,
+        });
+      }
+
       // Enhance prompt based on art style
       let enhancedPrompt = prompt;
       if (style === "mural") {
@@ -24,12 +42,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         enhancedPrompt = `Intricate mandala artwork: ${prompt}. Sacred geometry, detailed patterns, spiritual symbols, circular design, meditative art`;
       }
 
-      // Generate image using OpenAI DALL-E 3
+      // Generate image using OpenAI DALL-E 3 (reduced size for cost savings)
       const response = await openai.images.generate({
         model: "dall-e-3",
         prompt: enhancedPrompt,
         n: 1,
-        size: "1024x1024",
+        size: "512x512", // Reduced from 1024x1024 for cost control
         quality: "standard",
       });
 
@@ -38,6 +56,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const imageUrl = response.data[0].url;
+      
+      // Increment usage count on successful generation
+      usage.count += 1;
+      await storage.updateDailyUsage(clientIP, usage);
       
       // Return the generated image data
       res.json({

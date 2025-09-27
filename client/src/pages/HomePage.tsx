@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArtStyleSelector, type ArtStyle } from "@/components/ArtStyleSelector";
 import { PromptInput } from "@/components/PromptInput";
 import { ArtworkPreview, type GeneratedArtwork } from "@/components/ArtworkPreview";
 import { type Tag } from "@/components/TagSelector";
-import { Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 
@@ -190,7 +188,7 @@ export default function HomePage({
           Every Home Deserves Extraordinary Art
         </h1>
         <p className="text-muted-foreground text-sm md:text-base">
-          Create your one-in-a-million artwork and visualize it in your space
+          Create your one-in-a-million artwork with custom styles and moods
         </p>
       </div>
 
