@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, CreditCard, Heart, Share2, ZoomIn } from "lucide-react";
+import { Download, CreditCard, Heart, Share2, ZoomIn, Printer } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export interface GeneratedArtwork {
   id: string;
@@ -15,6 +18,18 @@ export interface GeneratedArtwork {
   timestamp: Date;
 }
 
+interface PrintOptions {
+  size: "8x10" | "11x14" | "16x20" | "24x36";
+  frameType: "none" | "black" | "white" | "wood";
+}
+
+interface PrintPricing {
+  basePrice: number;
+  framePrice: number;
+  shippingPrice: number;
+  totalPrice: number;
+}
+
 interface ArtworkPreviewProps {
   artwork: GeneratedArtwork;
   onPurchase: (artworkId: string) => void;
@@ -23,6 +38,15 @@ interface ArtworkPreviewProps {
 
 export function ArtworkPreview({ artwork, onPurchase, isPurchasing = false }: ArtworkPreviewProps) {
   const [isLiked, setIsLiked] = useState(false);
+  const [showPrintOptions, setShowPrintOptions] = useState(false);
+  const [printOptions, setPrintOptions] = useState<PrintOptions>({
+    size: "11x14",
+    frameType: "none"
+  });
+  const [printPricing, setPrintPricing] = useState<PrintPricing | null>(null);
+  const [isCalculatingPrice, setIsCalculatingPrice] = useState(false);
+  const [isOrdering, setIsOrdering] = useState(false);
+  const { toast } = useToast();
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -39,6 +63,80 @@ export function ArtworkPreview({ artwork, onPurchase, isPurchasing = false }: Ar
       // Fallback: copy to clipboard
       navigator.clipboard.writeText(window.location.href);
     }
+  };
+
+  const calculatePrintPrice = async () => {
+    setIsCalculatingPrice(true);
+    try {
+      const response = await apiRequest("POST", "/api/calculate-print-price", {
+        imageUrl: artwork.imageUrl,
+        prompt: artwork.prompt,
+        artStyle: artwork.style,
+        size: printOptions.size,
+        frameType: printOptions.frameType
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to calculate pricing");
+      }
+
+      const pricing = await response.json();
+      setPrintPricing(pricing);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to calculate print pricing. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCalculatingPrice(false);
+    }
+  };
+
+  const handlePrintOrder = async () => {
+    setIsOrdering(true);
+    try {
+      const response = await apiRequest("POST", "/api/create-print-order", {
+        imageUrl: artwork.imageUrl,
+        prompt: artwork.prompt,
+        artStyle: artwork.style,
+        size: printOptions.size,
+        frameType: printOptions.frameType
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to create print order");
+      }
+
+      const order = await response.json();
+      toast({
+        title: "Print Order Created!",
+        description: `Order ${order.orderId} is being processed. You'll receive tracking information via email.`
+      });
+      
+      setShowPrintOptions(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create print order. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsOrdering(false);
+    }
+  };
+
+  // Calculate pricing when print options are shown
+  useEffect(() => {
+    if (showPrintOptions) {
+      calculatePrintPrice();
+    }
+  }, [showPrintOptions]);
+
+  const handlePrintOptionsChange = (field: keyof PrintOptions, value: string) => {
+    setPrintOptions(prev => ({ ...prev, [field]: value }));
+    // Recalculate pricing when options change
+    setTimeout(calculatePrintPrice, 100);
   };
 
   return (

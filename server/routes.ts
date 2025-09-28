@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { GoogleGenAI, Modality } from "@google/genai";
+import { ArteloAPI, type ArteloPrintOptions } from "./artelo";
 
 // Initialize Google Gemini client - from javascript_gemini integration
 // DON'T DELETE THIS COMMENT
@@ -9,6 +10,9 @@ import { GoogleGenAI, Modality } from "@google/genai";
 // - Note that the newest Gemini model series is "gemini-2.5-flash" or gemini-2.5-pro"
 //   - do not change this unless explicitly requested by the user
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+
+// Initialize Artelo print service
+const artelo = new ArteloAPI(process.env.ARTELO_API_KEY || "mock-key");
 
 const DAILY_LIMIT = 7;
 
@@ -56,7 +60,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         model: "gemini-2.0-flash-preview-image-generation",
         contents: [{ role: "user", parts: [{ text: enhancedPrompt }] }],
         config: {
-          responseModalities: [Modality.TEXT, Modality.IMAGE],
+          responseModalities: [Modality.IMAGE], // Only images, no text
+          systemInstruction: "You are an expert art generator that ONLY creates mural paintings or mandala artwork. Never generate any other type of content, characters, people, or non-art images.",
         },
       });
 
@@ -120,6 +125,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({
         code: "GENERATION_FAILED",
         message: "Failed to generate artwork. Please try again."
+      });
+    }
+  });
+
+  // API route for calculating print pricing
+  app.post("/api/calculate-print-price", async (req, res) => {
+    try {
+      const { imageUrl, prompt, artStyle, size, frameType } = req.body;
+      
+      if (!imageUrl || !artStyle || !size) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const printOptions: ArteloPrintOptions = {
+        imageUrl,
+        prompt: prompt || "",
+        artStyle,
+        size,
+        frameType: frameType || "none"
+      };
+
+      const pricing = await artelo.calculatePricing(printOptions);
+      
+      res.json(pricing);
+    } catch (error: any) {
+      console.error("Print pricing calculation error:", error);
+      res.status(500).json({
+        code: "PRICING_ERROR",
+        message: "Failed to calculate print pricing"
+      });
+    }
+  });
+
+  // API route for creating print orders
+  app.post("/api/create-print-order", async (req, res) => {
+    try {
+      const { imageUrl, prompt, artStyle, size, frameType } = req.body;
+      
+      if (!imageUrl || !artStyle || !size) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const printOptions: ArteloPrintOptions = {
+        imageUrl,
+        prompt: prompt || "",
+        artStyle,
+        size,
+        frameType: frameType || "none"
+      };
+
+      const order = await artelo.createOrder(printOptions);
+      
+      res.json(order);
+    } catch (error: any) {
+      console.error("Print order creation error:", error);
+      res.status(500).json({
+        code: "ORDER_ERROR",
+        message: "Failed to create print order"
       });
     }
   });
